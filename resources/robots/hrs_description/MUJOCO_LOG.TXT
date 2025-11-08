@@ -1,0 +1,9 @@
+Fri Nov  7 17:51:26 2025
+ERROR: could not create window
+
+Fri Nov  7 17:52:37 2025
+ERROR: could not create window
+
+Fri Nov  7 17:58:40 2025
+ERROR: could not create window
+
