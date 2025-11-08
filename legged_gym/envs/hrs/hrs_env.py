@@ -1,4 +1,3 @@
-
 from legged_gym.envs.base.legged_robot import LeggedRobot
 
 from isaacgym.torch_utils import *
@@ -42,7 +41,22 @@ class HRSRobot(LeggedRobot):
         self.feet_vel = self.feet_state[:, :, 7:10]
         
     def _init_buffers(self):
+        # First call parent's _init_buffers to set up basic structures
         super()._init_buffers()
+        
+        # Re-initialize observation buffers with correct size based on our custom observation space
+        # Calculate required size: 3 (ang_vel) + 3 (gravity) + 3 (commands) + 29 (dof_pos) + 29 (dof_vel) + 29 (actions) + 2 (phase)
+        obs_size = 3 + 3 + 3 + self.num_actions + self.num_actions + self.num_actions + 2
+        priv_obs_size = 3 + 3 + 3 + 3 + 3 + self.num_actions + self.num_actions + self.num_actions + 2
+        
+        # Re-initialize observation buffers with correct dimensions
+        self.obs_buf = torch.zeros(self.num_envs, obs_size, dtype=torch.float, device=self.device, requires_grad=False)
+        self.privileged_obs_buf = torch.zeros(self.num_envs, priv_obs_size, dtype=torch.float, device=self.device, requires_grad=False)
+        
+        # Re-initialize noise_scale_vec with the correct observation size
+        self.noise_scale_vec = self._get_noise_scale_vec(self.cfg)
+        
+        # Initialize foot tracking
         self._init_foot()
 
     def update_feet_state(self):
@@ -94,7 +108,7 @@ class HRSRobot(LeggedRobot):
         if self.add_noise:
             self.obs_buf += (2 * torch.rand_like(self.obs_buf) - 1) * self.noise_scale_vec
 
-        
+    # The rest of the methods remain unchanged
     def _reward_contact(self):
         res = torch.zeros(self.num_envs, dtype=torch.float, device=self.device)
         for i in range(self.feet_num):
@@ -121,4 +135,3 @@ class HRSRobot(LeggedRobot):
     
     def _reward_hip_pos(self):
         return torch.sum(torch.square(self.dof_pos[:,[1,2,7,8]]), dim=1)
-    
